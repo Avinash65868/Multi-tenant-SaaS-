@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Notes App</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    button { margin: 5px; }
+  </style>
+</head>
+<body>
+  <h1>Multi-Tenant Notes App</h1>
+  <div id="login">
+    <button onclick="login('admin@acme.test')">Login Acme Admin</button>
+    <button onclick="login('user@acme.test')">Login Acme User</button>
+    <button onclick="login('admin@globex.test')">Login Globex Admin</button>
+    <button onclick="login('user@globex.test')">Login Globex User</button>
+  </div>
+  <div id="app" style="display:none;">
+    <input id="note" placeholder="New note" />
+    <button onclick="addNote()">Add</button>
+    <button onclick="loadNotes()">Load Notes</button>
+    <ul id="notes"></ul>
+  </div>
+  <script>
+    let token = null;
+
+    async function login(email) {
+      const res = await fetch("http://localhost:8082/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: "password" })
+      });
+      const data = await res.json();
+      token = data.token;
+      document.getElementById("login").style.display = "none";
+      document.getElementById("app").style.display = "block";
+    }
+
+    async function loadNotes() {
+      const res = await fetch("http://localhost:8082/notes", {
+        headers: { "Authorization": "Bearer " + token }
+      });
+      const notes = await res.json();
+      const list = document.getElementById("notes");
+      list.innerHTML = "";
+      notes.forEach(n => {
+        const li = document.createElement("li");
+        li.innerText = n.text;
+        list.appendChild(li);
+      });
+    }
+
+    async function addNote() {
+      const text = document.getElementById("note").value;
+      const res = await fetch("http://localhost:8082/notes", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({ text })
+      });
+      if (res.ok) loadNotes();
+    }
+  </script>
+</body>
+</html>
